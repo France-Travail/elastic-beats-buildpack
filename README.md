@@ -13,8 +13,8 @@ Lues à la construction de l'app.
 
 | Variable               | Rôle                                                                                       | Exemple     |
 |------------------------|---------------------------------------------------------------------------------------------|-------------|
-| `ELASTIC_BEAT_TOOL`    | Beat à installer, en minuscules                                                             | `heartbeat` |
-| `ELASTIC_BEAT_VERSION` | Version à installer                                                                         | `9.4.9`     |
+| `ELASTIC_BEAT_TOOL`    | Beat à installer, ou liste séparée par des virgules, en minuscules                          | `heartbeat` ou `heartbeat,metricbeat` |
+| `ELASTIC_BEAT_VERSION` | Version de tous les Beats installés, alignée sur la stack Elastic                          | `9.4.9`     |
 
 L'archive est
 `https://artifacts.elastic.co/downloads/beats/<beat>/<beat>-<version>-linux-x86_64.tar.gz`, le même chemin pour tous
@@ -22,13 +22,23 @@ les Beats.
 
 ## Ce qui est installé
 
-- le contenu de l'archive dans `/app/<beat>` ;
+Pour chaque Beat de la liste :
+
+- le contenu de son archive dans `/app/<beat>` ;
 - un lanceur `/app/bin/<beat>`, qui démarre le Beat avec ses dossiers sur l'app : configuration dans `/app`, données et
   logs dans `/app/.<beat>/`. Il accepte les arguments du Beat :
 
 ```bash
 ./bin/heartbeat -e -c heartbeat.yml
 ./bin/heartbeat setup --index-management -c heartbeat.yml
+```
+
+Chaque Beat a ses propres dossiers de données et de logs : plusieurs Beats tournent dans le même conteneur, chacun
+lancé avec son fichier de configuration, par exemple :
+
+```bash
+./bin/metricbeat -e -c metricbeat.yml &
+exec ./bin/heartbeat -e -c heartbeat.yml
 ```
 
 ## Utilisation
@@ -43,4 +53,5 @@ Puis :
 
 ```bash
 scalingo --app <app> env-set ELASTIC_BEAT_TOOL=heartbeat ELASTIC_BEAT_VERSION=9.4.9
+# plusieurs Beats : ELASTIC_BEAT_TOOL=heartbeat,metricbeat
 ```
