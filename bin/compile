@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# bin/compile <build-dir> <cache-dir> <env-dir>
+set -euo pipefail
+
+BUILD_DIR=$1
+ENV_DIR=${3:-}
+
+indent() {
+  sed 's/^/       /'
+}
+
+variable() {
+  if [ -n "$ENV_DIR" ] && [ -f "$ENV_DIR/$1" ]; then
+    cat "$ENV_DIR/$1"
+  else
+    printf '%s' "${!1:-}"
+  fi
+}
+
+BEATS=$(variable ELASTIC_BEAT_TOOLS | tr ',' ' ')
+VERSION=$(variable ELASTIC_BEAT_VERSION)
+
+if [ -z "${BEATS// /}" ]; then
+  echo "ELASTIC_BEAT_TOOLS is required: one Beat or a comma-separated list (e.g. heartbeat or heartbeat,metricbeat)." | indent
+  exit 1
+fi
+for BEAT in $BEATS; do
+  case "$BEAT" in
+    *[!a-z]* ) echo "ELASTIC_BEAT_TOOLS must list Beat names in lowercase letters, got: ${BEAT}" | indent; exit 1 ;;
+  esac
+done
+if [ -z "$VERSION" ]; then
+  echo "ELASTIC_BEAT_VERSION is required (e.g. 9.4.9)." | indent
+  exit 1
+fi
+
+installer() {
+  local beat=$1
+  local url="https://artifacts.elastic.co/downloads/beats/${beat}/${beat}-${VERSION}-linux-x86_64.tar.gz"
+  local archive
+  archive="/tmp/$(basename "$url")"
+
+  echo "Downloading ${url}" | indent
+  curl --fail --silent --show-error --location --output "$archive" "$url"
+  curl --fail --silent --show-error --location --output "${archive}.sha512" "${url}.sha512"
+
+  if [ "$(cut -d ' ' -f 1 "${archive}.sha512")" != "$(sha512sum "$archive" | cut -d ' ' -f 1)" ]; then
+    echo "SHA-512 mismatch for $(basename "$archive"): refusing to install." | indent
+    exit 1
+  fi
+  echo "SHA-512 verified" | indent
+
+  mkdir -p "${BUILD_DIR}/${beat}"
+  tar -xzf "$archive" -C "${BUILD_DIR}/${beat}" --strip-components=1
+  rm -f "$archive" "${archive}.sha512"
+  if [ ! -x "${BUILD_DIR}/${beat}/${beat}" ]; then
+    echo "No ${beat} binary at the root of the archive." | indent
+    exit 1
+  fi
+
+  mkdir -p "${BUILD_DIR}/bin"
+  cat > "${BUILD_DIR}/bin/${beat}" <<EOF
+#!/usr/bin/env bash
+mkdir -p /app/.${beat}/data /app/.${beat}/logs
+exec /app/${beat}/${beat} \\
+  --path.home /app/${beat} \\
+  --path.config /app \\
+  --path.data /app/.${beat}/data \\
+  --path.logs /app/.${beat}/logs \\
+  "\$@"
+EOF
+  chmod +x "${BUILD_DIR}/bin/${beat}"
+
+  echo "Installed ${beat} ${VERSION} into /app/${beat}, launcher /app/bin/${beat}" | indent
+}
+
+for BEAT in $(printf '%s\n' $BEATS | awk '!vu[$0]++'); do
+  installer "$BEAT"
+done
