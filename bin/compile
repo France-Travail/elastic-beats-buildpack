@@ -34,15 +34,9 @@ if [ -z "$VERSION" ]; then
   exit 1
 fi
 
-case "$(uname -m)" in
-  x86_64 ) ARCHITECTURE=x86_64 ;;
-  aarch64 | arm64 ) ARCHITECTURE=arm64 ;;
-  * ) echo "Unsupported architecture $(uname -m): Elastic publishes Beats for linux-x86_64 and linux-arm64 only." | indent; exit 1 ;;
-esac
-
 installer() {
   local beat=$1
-  local url="https://artifacts.elastic.co/downloads/beats/${beat}/${beat}-${VERSION}-linux-${ARCHITECTURE}.tar.gz"
+  local url="https://artifacts.elastic.co/downloads/beats/${beat}/${beat}-${VERSION}-linux-x86_64.tar.gz"
   local archive
   archive="/tmp/$(basename "$url")"
 

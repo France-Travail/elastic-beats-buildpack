@@ -17,9 +17,8 @@ Lues à la construction de l'app.
 | `ELASTIC_BEAT_VERSION` | Version de tous les Beats installés, alignée sur la stack Elastic                          | `9.4.9`     |
 
 L'archive est
-`https://artifacts.elastic.co/downloads/beats/<beat>/<beat>-<version>-linux-<architecture>.tar.gz`, le même chemin pour
-tous les Beats. L'architecture est celle de la machine de construction, qui est aussi celle de l'app (`uname -m`) :
-`x86_64` ou `arm64`, les deux seules qu'Elastic publie pour Linux ; une autre fait échouer la construction.
+`https://artifacts.elastic.co/downloads/beats/<beat>/<beat>-<version>-linux-x86_64.tar.gz`, le même chemin pour tous
+les Beats.
 
 ## Ce qui est installé
 
