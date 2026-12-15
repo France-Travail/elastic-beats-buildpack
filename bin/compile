@@ -17,16 +17,16 @@ variable() {
   fi
 }
 
-BEATS=$(variable ELASTIC_BEAT_TOOL | tr ',' ' ')
+BEATS=$(variable ELASTIC_BEAT_TOOLS | tr ',' ' ')
 VERSION=$(variable ELASTIC_BEAT_VERSION)
 
 if [ -z "${BEATS// /}" ]; then
-  echo "ELASTIC_BEAT_TOOL is required: one Beat or a comma-separated list (e.g. heartbeat or heartbeat,metricbeat)." | indent
+  echo "ELASTIC_BEAT_TOOLS is required: one Beat or a comma-separated list (e.g. heartbeat or heartbeat,metricbeat)." | indent
   exit 1
 fi
 for BEAT in $BEATS; do
   case "$BEAT" in
-    *[!a-z]* ) echo "ELASTIC_BEAT_TOOL must list Beat names in lowercase letters, got: ${BEAT}" | indent; exit 1 ;;
+    *[!a-z]* ) echo "ELASTIC_BEAT_TOOLS must list Beat names in lowercase letters, got: ${BEAT}" | indent; exit 1 ;;
   esac
 done
 if [ -z "$VERSION" ]; then

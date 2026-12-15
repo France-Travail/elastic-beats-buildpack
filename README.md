@@ -13,7 +13,7 @@ Lues à la construction de l'app.
 
 | Variable               | Rôle                                                                                       | Exemple     |
 |------------------------|---------------------------------------------------------------------------------------------|-------------|
-| `ELASTIC_BEAT_TOOL`    | Beat à installer, ou liste séparée par des virgules, en minuscules                          | `heartbeat` ou `heartbeat,metricbeat` |
+| `ELASTIC_BEAT_TOOLS`    | Beat à installer, ou liste séparée par des virgules, en minuscules                          | `heartbeat` ou `heartbeat,metricbeat` |
 | `ELASTIC_BEAT_VERSION` | Version de tous les Beats installés, alignée sur la stack Elastic                          | `9.4.9`     |
 
 L'archive est
@@ -52,6 +52,6 @@ https://github.com/France-Travail/elastic-beats-buildpack
 Puis :
 
 ```bash
-scalingo --app <app> env-set ELASTIC_BEAT_TOOL=heartbeat ELASTIC_BEAT_VERSION=9.4.9
-# plusieurs Beats : ELASTIC_BEAT_TOOL=heartbeat,metricbeat
+scalingo --app <app> env-set ELASTIC_BEAT_TOOLS=heartbeat ELASTIC_BEAT_VERSION=9.4.9
+# plusieurs Beats : ELASTIC_BEAT_TOOLS=heartbeat,metricbeat
 ```
