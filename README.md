@@ -1,0 +1,46 @@
+# Elastic Beats Buildpack
+
+Buildpack Scalingo qui installe un Beat d'Elastic (Heartbeat, Filebeat, Metricbeat…) depuis l'archive officielle
+d'Elastic, à la version donnée par une variable d'environnement : changer de version ne demande pas de commit,
+seulement un redéploiement.
+
+L'archive est téléchargée depuis `artifacts.elastic.co`, puis vérifiée par sa somme SHA-512 publiée à côté : une archive
+dont la somme ne correspond pas n'est pas installée.
+
+## Variables d'environnement
+
+Lues à la construction de l'app.
+
+| Variable               | Rôle                                                                                       | Exemple     |
+|------------------------|---------------------------------------------------------------------------------------------|-------------|
+| `ELASTIC_BEAT_TOOL`    | Beat à installer, en minuscules                                                             | `heartbeat` |
+| `ELASTIC_BEAT_VERSION` | Version à installer                                                                         | `9.4.9`     |
+
+L'archive est
+`https://artifacts.elastic.co/downloads/beats/<beat>/<beat>-<version>-linux-x86_64.tar.gz`, le même chemin pour tous
+les Beats.
+
+## Ce qui est installé
+
+- le contenu de l'archive dans `/app/<beat>` ;
+- un lanceur `/app/bin/<beat>`, qui démarre le Beat avec ses dossiers sur l'app : configuration dans `/app`, données et
+  logs dans `/app/.<beat>/`. Il accepte les arguments du Beat :
+
+```bash
+./bin/heartbeat -e -c heartbeat.yml
+./bin/heartbeat setup --index-management -c heartbeat.yml
+```
+
+## Utilisation
+
+Dans le `.buildpacks` de l'app, avant le buildpack qui démarre l'app :
+
+```
+https://github.com/France-Travail/elastic-beats-buildpack
+```
+
+Puis :
+
+```bash
+scalingo --app <app> env-set ELASTIC_BEAT_TOOL=heartbeat ELASTIC_BEAT_VERSION=9.4.9
+```

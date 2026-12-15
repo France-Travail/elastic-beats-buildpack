@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# bin/compile <build-dir> <cache-dir> <env-dir>
+set -euo pipefail
+
+BUILD_DIR=$1
+ENV_DIR=${3:-}
+
+indent() {
+  sed 's/^/       /'
+}
+
+variable() {
+  if [ -n "$ENV_DIR" ] && [ -f "$ENV_DIR/$1" ]; then
+    cat "$ENV_DIR/$1"
+  else
+    printf '%s' "${!1:-}"
+  fi
+}
+
+BEAT=$(variable ELASTIC_BEAT_TOOL)
+VERSION=$(variable ELASTIC_BEAT_VERSION)
+
+case "$BEAT" in
+  '' ) echo "ELASTIC_BEAT_TOOL is required (e.g. heartbeat)." | indent; exit 1 ;;
+  *[!a-z]* ) echo "ELASTIC_BEAT_TOOL must be a Beat name in lowercase letters (e.g. heartbeat), got: ${BEAT}" | indent; exit 1 ;;
+esac
+
+if [ -z "$VERSION" ]; then
+  echo "ELASTIC_BEAT_VERSION is required (e.g. 9.4.9)." | indent
+  exit 1
+fi
+URL="https://artifacts.elastic.co/downloads/beats/${BEAT}/${BEAT}-${VERSION}-linux-x86_64.tar.gz"
+
+ARCHIVE="/tmp/$(basename "$URL")"
+echo "Downloading ${URL}" | indent
+curl --fail --silent --show-error --location --output "$ARCHIVE" "$URL"
+curl --fail --silent --show-error --location --output "${ARCHIVE}.sha512" "${URL}.sha512"
+
+ATTENDU=$(cut -d ' ' -f 1 "${ARCHIVE}.sha512")
+OBTENU=$(sha512sum "$ARCHIVE" | cut -d ' ' -f 1)
+if [ "$ATTENDU" != "$OBTENU" ]; then
+  echo "SHA-512 mismatch for $(basename "$ARCHIVE"): refusing to install." | indent
+  exit 1
+fi
+echo "SHA-512 verified" | indent
+
+mkdir -p "${BUILD_DIR}/${BEAT}"
+tar -xzf "$ARCHIVE" -C "${BUILD_DIR}/${BEAT}" --strip-components=1
+if [ ! -x "${BUILD_DIR}/${BEAT}/${BEAT}" ]; then
+  echo "No ${BEAT} binary at the root of the archive." | indent
+  exit 1
+fi
+
+mkdir -p "${BUILD_DIR}/bin"
+cat > "${BUILD_DIR}/bin/${BEAT}" <<EOF
+#!/usr/bin/env bash
+mkdir -p /app/.${BEAT}/data /app/.${BEAT}/logs
+exec /app/${BEAT}/${BEAT} \\
+  --path.home /app/${BEAT} \\
+  --path.config /app \\
+  --path.data /app/.${BEAT}/data \\
+  --path.logs /app/.${BEAT}/logs \\
+  "\$@"
+EOF
+chmod +x "${BUILD_DIR}/bin/${BEAT}"
+
+echo "Installed ${BEAT} from $(basename "$ARCHIVE") into /app/${BEAT}, launcher /app/bin/${BEAT}" | indent
